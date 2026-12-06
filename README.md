@@ -43,11 +43,11 @@ Markers are written directly into the Word document text as `${...}`.
 |---|---|
 | `${F:id}` | **Field.** Replaced with the plain-text value for `id`. |
 | `${T:text}` | **Static text.** Replaced with `text` itself; mainly useful together with a condition, e.g. to print a fixed label only when a condition is met. |
-| `${V:id}` | **View.** Like a field, but its value may contain the literal substring `<w:br/>` to insert line breaks — useful for multi-line values (e.g. an address) that a plain field can't represent. |
+| `${V:name}` | **View.** A named value that is not stored in a field but computed by the calling application for the record being printed, e.g. `${V:V_SALUTATION}` → `Sehr geehrte Frau`. The engine only inserts the value it is given (see below). |
 | `${B:0}` / `${B:1}` | **Block start / block end.** Marks the boundaries of a repeating region (see below). |
-| `${C:id:expression:action}` | **Condition.** Evaluates `expression` against the value of field `id` and, if true, performs `action` (see below). |
+| `${C:id:expression:action}` | **Condition.** Evaluates `expression` against the value of field or view `id` and, if true, performs `action` (see below). |
 
-### Fields, text and views
+### Fields and text
 
 ```
 Customer number: ${F:101}
@@ -55,6 +55,34 @@ Customer number: ${F:101}
 
 If the rendered data provides a value for field `101`, the marker is replaced with it; if no value
 is provided, the marker is simply removed (a missing value renders as nothing, not as an error).
+
+### Views
+
+```
+${V:V_SALUTATION} ${F:102},
+```
+
+A view stands for a value that has to be derived from the record when the document is printed —
+a salutation built from the contact's gender, the start date of a cohort, the current semester, a
+running number for each row of a block. The template only names the view; the engine does not know
+how to compute it:
+
+1. The application asks `RecordStructure` (see below) which views a template uses.
+2. It computes a value for every view name and passes it under `views` — at the top level of the
+   content part, or per row inside a block.
+3. The engine replaces each `${V:name}` with that value, exactly like a field.
+
+In aCat, each view name is handled by a view processor in `ACAT\Modul\Core\Processor` (or a
+module-specific one): `V_SALUTATION` by `CoreViewProcessorSalutation`, `V_WB_VON` by
+`CoreViewProcessorWbVon`, `V_NUMBER` by `CoreViewProcessorNumber`, and so on.
+
+- View names start with `V_` by convention. `RecordStructure` relies on that prefix to report a
+  condition on a view (e.g. `${C:V_MABO_APPLICATIONS:<>:1}`) as a view the template needs.
+- Outside of blocks, conditions can test view values the same way as field values. Inside a
+  block, a condition only sees the field values of its row, not the row's views.
+- A view value may contain the literal substring `<w:br/>`; each occurrence becomes a line break,
+  so a view can produce several lines (e.g. one entry per line).
+- A view without a value is removed, like a field.
 
 ### Conditions
 
@@ -107,7 +135,7 @@ $values = [
             '101' => 'Ada Lovelace',
         ],
         'views' => [
-            '102' => "Erste Zeile<w:br/>Zweite Zeile",
+            'V_SALUTATION' => 'Sehr geehrte Frau',
         ],
         'blocks' => [
             // block 0 = the first ${B:0}...${B:1} pair found in the document
@@ -115,6 +143,11 @@ $values = [
                 'fields' => [
                     0 => ['101' => 'Row one'],
                     1 => ['101' => 'Row two'],
+                ],
+                // one value-set per row, same order as 'fields'
+                'views' => [
+                    0 => ['V_NUMBER' => 1],
+                    1 => ['V_NUMBER' => 2],
                 ],
             ],
         ],
