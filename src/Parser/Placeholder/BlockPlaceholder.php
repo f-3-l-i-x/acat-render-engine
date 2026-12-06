@@ -13,12 +13,24 @@ use ACAT\Exception\PlaceholderException;
 abstract class BlockPlaceholder extends ACatPlaceholder
 {
     /**
+     * Label of the start marker "${B:Start}".
+     */
+    public const string START = 'Start';
+
+    /**
+     * Label of the end marker "${B:End}".
+     */
+    public const string END = 'End';
+
+    /**
      * Creates a block placeholder of the given type (0 = start, 1 = end).
      *
      * @param int $type
+     * @param string|null $label The text after "B:" as written in the template ("Start", "End" or the
+     *                           legacy "0"/"1"); without a label the marker is "${B:Start}"/"${B:End}".
      * @throws PlaceholderException
      */
-    public function __construct(private int $type)
+    public function __construct(private int $type, private readonly ?string $label = null)
     {
         if ($this->type < 0 || $this->type > 1) {
             throw new PlaceholderException('unsupported block type');
@@ -102,7 +114,8 @@ abstract class BlockPlaceholder extends ACatPlaceholder
     }
 
     /**
-     * Returns the length of the original "${B:0}"/"${B:1}" marker text.
+     * Returns the length of the original marker text, e.g. "${B:Start}" or "${B:0}". The tag generator
+     * uses it to find the text behind the marker, so it has to match the template exactly.
      *
      * @return int
      */
@@ -113,13 +126,13 @@ abstract class BlockPlaceholder extends ACatPlaceholder
     }
 
     /**
-     * Returns the original "${B:0}"/"${B:1}" marker text.
+     * Returns the original marker text, e.g. "${B:Start}" or "${B:0}".
      *
      * @return string
      */
     #[\Override]
     public function getNodeAsString(): string
     {
-        return '${B:' . $this->type . '}';
+        return '${B:' . ($this->label ?? ($this->isStart() ? self::START : self::END)) . '}';
     }
 }

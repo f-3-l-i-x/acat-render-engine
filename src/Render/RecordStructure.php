@@ -92,8 +92,8 @@ final class RecordStructure
     }
 
     /**
-     * Checks every content part for "${B:0}"/"${B:1}" markers that could not be
-     * paired into a start/end block (e.g. one of them was accidentally deleted
+     * Checks every content part for "${B:Start}"/"${B:End}" markers (or the
+     * legacy "${B:0}"/"${B:1}") that could not be paired into a start/end block (e.g. one of them was accidentally deleted
      * or duplicated while editing the template in Word). An unpaired marker is
      * never rendered or cleaned up - it silently stays in the output as a raw
      * XML element - so this is meant to be checked before rendering.

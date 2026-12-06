@@ -7,6 +7,7 @@ use DOMDocument;
 use DOMException;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 use ACAT\Exception\PlaceholderException;
 use ACAT\Parser\Placeholder\ACatPlaceholder;
 use ACAT\Parser\Placeholder\TextPlaceholder;
@@ -153,6 +154,50 @@ class ACatPlaceholderTest extends TestCase
         $this->assertStringContainsString('acat', $node->prefix);
 
         $this->assertEquals($expectedXmlString, $domDocument->saveXML($node));
+    }
+
+    /**
+     * @return array
+     */
+    public static function blockMarkers() : array
+    {
+        return [
+            'start'            => ['${B:Start}', StartBlockPlaceholder::class, 'start'],
+            'end'              => ['${B:End}', EndBlockPlaceholder::class, 'end'],
+            'start lowercase'  => ['${B:start}', StartBlockPlaceholder::class, 'start'],
+            'end uppercase'    => ['${B:END}', EndBlockPlaceholder::class, 'end'],
+            'legacy start (0)' => ['${B:0}', StartBlockPlaceholder::class, 'start'],
+            'legacy end (1)'   => ['${B:1}', EndBlockPlaceholder::class, 'end'],
+        ];
+    }
+
+    /**
+     * The marker text has to be kept as written, the tag generator uses its length to find the text behind it.
+     *
+     * @param string $marker
+     * @param string $class
+     * @param string $type
+     * @return void
+     * @throws PlaceholderException
+     */
+    #[Test]
+    #[DataProvider('blockMarkers')]
+    public function everyBlockMarkerCreatesABlockPlaceholder(string $marker, string $class, string $type) : void
+    {
+        $block = ACatPlaceholder::getPlaceholder($marker);
+
+        $this->assertInstanceOf($class, $block);
+        $this->assertSame($type, $block->getType());
+        $this->assertSame($marker, $block->getNodeAsString());
+        $this->assertSame(strlen($marker), $block->length());
+    }
+
+    #[Test]
+    public function aBlockPlaceholderWithAnUnknownLabelCanNotBeCreated() : void
+    {
+        $this->expectException(PlaceholderException::class);
+
+        (void) ACatPlaceholder::getPlaceholder('${B:Begin}');
     }
 
     #[Test]

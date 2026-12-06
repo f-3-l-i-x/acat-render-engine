@@ -37,6 +37,25 @@ class TagGeneratorTest extends TestCase
     }
 
     /**
+     * "${B:Start}" is longer than "${B:0}"; the text behind it must still be cut at the right position.
+     *
+     * @return void
+     */
+    #[Test]
+    public function getTagsWithStartAndEndBlockMarkers() : void
+    {
+        $testString = 'Text ${B:Start} mehr ${F:145} und ${B:End} Ende';
+        $nodes = $this->getNodes($testString);
+
+        $this->assertSame(
+            ['Text ', '${B:Start}', ' mehr ', '${F:145}', ' und ', '${B:End}', ' Ende'],
+            array_map(fn($node) => $node->getNodeAsString(), $nodes)
+        );
+        $this->assertInstanceOf(BlockPlaceholder::class, $nodes[1]);
+        $this->assertInstanceOf(BlockPlaceholder::class, $nodes[5]);
+    }
+
+    /**
      * @param $testString
      * @return array
      */

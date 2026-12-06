@@ -104,8 +104,9 @@ abstract class ACatPlaceholder
     }
 
     /**
-     * Creates a start or end block placeholder from a "B:0" or "B:1" marker
-     * string.
+     * Creates a start or end block placeholder from a "B:Start" or "B:End"
+     * marker string (case-insensitive). The legacy markers "B:0" and "B:1"
+     * are still accepted, existing templates use them.
      *
      * @param string $placeholderStr
      * @return BlockPlaceholder
@@ -119,9 +120,9 @@ abstract class ACatPlaceholder
             throw new PlaceholderException($placeholderStr . ' is malformed');
         }
 
-        return match ($params[1]) {
-            '0' => new StartBlockPlaceholder(),
-            '1' => new EndBlockPlaceholder(),
+        return match (strtolower($params[1])) {
+            'start', '0' => new StartBlockPlaceholder($params[1]),
+            'end', '1' => new EndBlockPlaceholder($params[1]),
             default => throw new PlaceholderException('block type ' . $params[1] . ' is not supported'),
         };
     }
