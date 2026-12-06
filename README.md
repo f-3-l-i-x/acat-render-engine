@@ -44,7 +44,7 @@ Markers are written directly into the Word document text as `${...}`.
 | `${F:id}` | **Field.** Replaced with the plain-text value for `id`. |
 | `${T:text}` | **Static text.** Replaced with `text` itself; mainly useful together with a condition, e.g. to print a fixed label only when a condition is met. |
 | `${V:name}` | **View.** A named value that is not stored in a field but computed by the calling application for the record being printed, e.g. `${V:V_SALUTATION}` → `Sehr geehrte Frau`. The engine only inserts the value it is given (see below). |
-| `${B:0}` / `${B:1}` | **Block start / block end.** Marks the boundaries of a repeating region (see below). |
+| `${B:Start}` / `${B:End}` | **Block start / block end.** Marks the boundaries of a repeating region (see below). |
 | `${C:id:expression:action}` | **Condition.** Evaluates `expression` against the value of field or view `id` and, if true, performs `action` (see below). |
 
 ### Fields and text
@@ -112,16 +112,19 @@ appears in the rendered output.
 
 ### Blocks
 
-A block repeats everything between `${B:0}` and `${B:1}` once per row of data. Blocks may wrap a
+A block repeats everything between `${B:Start}` and `${B:End}` once per row of data. Blocks may wrap a
 single word (`w:t`), a paragraph (`w:p`), a table row (`w:tr`) or a table cell (`w:tc`) — the engine
 detects which one applies from the position of the start/end markers. Start and end markers of one
 block must be siblings (or in sibling paragraphs/rows/cells); blocks cannot be nested.
 
 ```
-${B:0}${F:101} – ${F:102}${B:1}
+${B:Start}${F:101} – ${F:102}${B:End}
 ```
 
 placed inside a table row and fed three rows of data repeats that row three times, once per entry.
+
+`Start`/`End` are case-insensitive. The older markers `${B:0}` (start) and `${B:1}` (end) are still
+accepted, so existing templates keep working; new templates should use `${B:Start}`/`${B:End}`.
 
 ## Rendering a document
 
@@ -140,7 +143,7 @@ $values = [
             'V_SALUTATION' => 'Sehr geehrte Frau',
         ],
         'blocks' => [
-            // block 0 = the first ${B:0}...${B:1} pair found in the document
+            // block 0 = the first ${B:Start}...${B:End} pair found in the document
             0 => [
                 'fields' => [
                     0 => ['101' => 'Row one'],
@@ -180,7 +183,7 @@ $recordStructure = $structure->getRecordStructure();
 // ['word/document.xml' => ['views' => [...], 'fields' => [...], 'blocks' => [...], 'conditions' => [...]]]
 ```
 
-`validate()` checks the same document for `${B:0}`/`${B:1}` markers that could not be paired into a
+`validate()` checks the same document for `${B:Start}`/`${B:End}` markers that could not be paired into a
 block — e.g. one of them was accidentally deleted or duplicated while editing the template. An
 unpaired marker is never rendered or cleaned up; it silently stays in the output as a raw XML
 element, so this is meant to be checked before rendering:
