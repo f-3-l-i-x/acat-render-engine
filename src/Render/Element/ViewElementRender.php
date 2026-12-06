@@ -46,23 +46,34 @@ class ViewElementRender extends Render
         $viewId = $viewElement->getFieldId();
 
         if (isset($values[$viewId])) {
-            // empty parts (leading, trailing or consecutive line breaks) are skipped by PREG_SPLIT_NO_EMPTY
             $elements = preg_split(
                 ParserConstants::WORD_LINE_BREAK_NODE_PATTERN,
                 (string) $values[$viewId],
                 -1,
-                PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY
+                PREG_SPLIT_DELIM_CAPTURE
             );
 
+            $previousNode = null;
+
             foreach ($elements as $element) {
-                $node = $element === ParserConstants::WORD_LINE_BREAK_NODE
-                    ? $this->createLineBreakNode()
-                    : $this->createWordTextPlaceholder(trim($element));
+                if ($element === ParserConstants::WORD_LINE_BREAK_NODE) {
+                    $node = $this->createLineBreakNode();
+                } elseif ($element !== '') {
+                    $node = $this->createWordTextPlaceholder(trim($element));
+                } elseif ($previousNode instanceof LineBreakPlaceholder) {
+                    // A line break that is not followed by text (at the end of the value or directly before
+                    // another line break) is rendered twice. The templates rely on the resulting empty line.
+                    $node = $this->createLineBreakNode();
+                } else {
+                    continue;
+                }
 
                 $this->appendRenderedNode(
                     $viewElement->getElement(),
                     $node->getDOMNode($viewElement->getDomDocument())
                 );
+
+                $previousNode = $node;
             }
         }
 

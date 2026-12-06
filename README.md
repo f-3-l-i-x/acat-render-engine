@@ -81,7 +81,9 @@ module-specific one): `V_SALUTATION` by `CoreViewProcessorSalutation`, `V_WB_VON
 - Outside of blocks, conditions can test view values the same way as field values. Inside a
   block, a condition only sees the field values of its row, not the row's views.
 - A view value may contain the literal substring `<w:br/>`; each occurrence becomes a line break,
-  so a view can produce several lines (e.g. one entry per line).
+  so a view can produce several lines (e.g. one entry per line). A `<w:br/>` that is not followed
+  by text — at the end of the value or directly before another `<w:br/>` — is rendered twice, so
+  a value ending with `<w:br/>` is followed by an empty line. Existing templates rely on this.
 - A view without a value is removed, like a field.
 
 ### Conditions

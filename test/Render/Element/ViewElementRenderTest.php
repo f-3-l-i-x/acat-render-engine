@@ -27,16 +27,23 @@ class ViewElementRenderTest extends TestCase
         $text = fn(string $text) : string => '<w:t xml:space="preserve">' . $text . '</w:t>';
 
         return [
-            'text'                    => ['Zeile', $text('Zeile')],
-            'line break'              => ['a<w:br/>b', $text('a') . '<w:br/>' . $text('b')],
-            'consecutive line breaks' => ['a<w:br/><w:br/>b', $text('a') . '<w:br/><w:br/>' . $text('b')],
-            'trailing line break'     => ['a<w:br/>', $text('a') . '<w:br/>'],
-            'leading line break'      => ['<w:br/>a', '<w:br/>' . $text('a')],
-            'zero'                    => ['0', $text('0')],
-            'zero after line break'   => ['a<w:br/>0', $text('a') . '<w:br/>' . $text('0')],
-            'number'                  => [4, $text('4')],
-            'empty'                   => ['', ''],
-            'null'                    => [null, ''],
+            'text'                        => ['Zeile', $text('Zeile')],
+            'line break'                  => ['a<w:br/>b', $text('a') . '<w:br/>' . $text('b')],
+            'entries with line breaks'    => [
+                'a<w:br/>b<w:br/>',
+                $text('a') . '<w:br/>' . $text('b') . '<w:br/><w:br/>',
+            ],
+            // a line break that is not followed by text is rendered twice, the templates rely on that
+            'trailing line break'         => ['a<w:br/>', $text('a') . '<w:br/><w:br/>'],
+            'two trailing line breaks'    => ['a<w:br/><w:br/>', $text('a') . '<w:br/><w:br/><w:br/><w:br/>'],
+            'consecutive line breaks'     => ['a<w:br/><w:br/>b', $text('a') . '<w:br/><w:br/><w:br/>' . $text('b')],
+            'only a line break'           => ['<w:br/>', '<w:br/><w:br/>'],
+            'leading line break'          => ['<w:br/>a', '<w:br/>' . $text('a')],
+            'zero'                        => ['0', $text('0')],
+            'zero after line break'       => ['a<w:br/>0', $text('a') . '<w:br/>' . $text('0')],
+            'number'                      => [4, $text('4')],
+            'empty'                       => ['', ''],
+            'null'                        => [null, ''],
         ];
     }
 
